@@ -47,11 +47,11 @@ public class MembersApiClient {
                 memberships.put(
                     entry.getKey(), MembershipStatus.verification(entry.getValue().asText()));
               } else {
-                var name = entry.getValue().get("name").asText();
+                var name = entry.getValue().path("name").asText();
                 var roles = new ArrayList<String>();
                 entry
                     .getValue()
-                    .get("roles")
+                    .path("roles")
                     .elements()
                     .forEachRemaining(
                         role -> {

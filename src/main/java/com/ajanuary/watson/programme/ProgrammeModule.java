@@ -28,6 +28,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.Executors;
@@ -106,7 +107,8 @@ public class ProgrammeModule {
         .getAvailableTags()
         .forEach(
             tag -> {
-              if (newItem.tags().stream()
+              var itemTags = newItem.tags() != null ? newItem.tags() : List.<String>of();
+              if (itemTags.stream()
                   .map(String::toLowerCase)
                   .anyMatch(t -> tagMatches(t, tag.getName()))) {
                 tags.add(tag);
@@ -122,10 +124,17 @@ public class ProgrammeModule {
   }
 
   @NotNull
+  private static String describeItem(String title) {
+    return title != null ? "'" + title + "'" : "An item";
+  }
+
+  @NotNull
   private String makeDescription(
       ProgrammeItem newItem, CopyDown mdConverter, boolean hasAlarmsConfigured) {
-    var descMd = mdConverter.convert(newItem.desc());
-    var people = newItem.people() == null ? List.<String>of() : newItem.people();
+    var descMd = newItem.desc() != null ? mdConverter.convert(newItem.desc()) : "";
+    var people = newItem.people() != null ? newItem.people() : List.<String>of();
+    var loc = newItem.loc() != null ? newItem.loc() : "Unknown location";
+    var itemLinks = newItem.links() != null ? newItem.links() : Map.<String, String>of();
 
     // TODO: Limit length to 2000 characters
 
@@ -134,15 +143,15 @@ public class ProgrammeModule {
             .append("\n\n\n")
             .append(newItem.mins())
             .append(" min, ")
-            .append(newItem.loc());
+            .append(loc);
     if (!people.isEmpty()) {
       post.append("\n\n").append(String.join(", ", people));
     }
 
     var links =
         programmeConfig.links().stream()
-            .filter(link -> newItem.links().containsKey(link.name()))
-            .map(link -> "[" + link.label() + "](<" + newItem.links().get(link.name()) + ">)")
+            .filter(link -> itemLinks.containsKey(link.name()))
+            .map(link -> "[" + link.label() + "](<" + itemLinks.get(link.name()) + ">)")
             .toList();
     if (!links.isEmpty()) {
       post.append("\n\n").append(String.join("\n", links));
@@ -261,9 +270,11 @@ public class ProgrammeModule {
 
           if (programmeConfig.hasPerformedFirstLoad()) {
             var announcementEmbedBuilder = new EmbedBuilder();
-            announcementEmbedBuilder.appendDescription("'" + newItem.title() + "' has been added");
+            announcementEmbedBuilder.appendDescription(
+                describeItem(newItem.title()) + " has been added");
             announcementEmbedBuilder.addField("Time", newItem.startTime(config.timezone()).format(DATE_TIME_FORMATTER), false);
-            announcementEmbedBuilder.addField("Room", newItem.loc(), false);
+            announcementEmbedBuilder.addField(
+                "Room", newItem.loc() != null ? newItem.loc() : "Unknown location", false);
             if (discordThreadId != null) {
               announcementEmbedBuilder.addField(
                   "Discussion thread", "<#" + discordThreadId + ">", false);
@@ -297,7 +308,7 @@ public class ProgrammeModule {
           boolean timeChanged =
               !existingThread.get().item().startTime().equals(newItem.startTime(config.timezone()));
           boolean noLongerCancelled = existingThread.get().status() == Status.CANCELLED;
-          boolean roomDifferent = !existingThread.get().item().loc().equals(newItem.loc());
+          boolean roomDifferent = !Objects.equals(existingThread.get().item().loc(), newItem.loc());
 
           var isSignificantUpdate =
               timeChanged || noLongerCancelled || roomDifferent || !tagChanges.isEmpty();
@@ -338,7 +349,7 @@ public class ProgrammeModule {
             var threadEmbedBuilder = new EmbedBuilder();
             var allEmbedBuilders = List.of(announcementEmbedBuilder, threadEmbedBuilder);
             announcementEmbedBuilder.appendDescription(
-                "'" + existingThread.get().item().title() + "' has been changed");
+                describeItem(existingThread.get().item().title()) + " has been changed");
             threadEmbedBuilder.appendDescription("This item has been changed");
             if (noLongerCancelled) {
               allEmbedBuilders.forEach(
@@ -349,7 +360,11 @@ public class ProgrammeModule {
             }
             if (roomDifferent) {
               allEmbedBuilders.forEach(
-                  builder -> builder.addField("New room", newItem.loc(), false));
+                  builder ->
+                      builder.addField(
+                          "New room",
+                          newItem.loc() != null ? newItem.loc() : "Unknown location",
+                          false));
             }
             for (var tagChange : tagChanges) {
               if (!tagChange.tag().equalsIgnoreCase(newItem.loc())
@@ -428,7 +443,7 @@ public class ProgrammeModule {
 
               var announcementEmbedBuilder = new EmbedBuilder();
               announcementEmbedBuilder.appendDescription(
-                  "'" + existingThread.item().title() + "' has been cancelled");
+                  describeItem(existingThread.item().title()) + " has been cancelled");
               existingThread
                   .discordThreadId()
                   .ifPresent(
@@ -636,9 +651,9 @@ public class ProgrammeModule {
             + " - "
             + end
             + " "
-            + discordThread.item().title()
+            + (discordThread.item().title() != null ? discordThread.item().title() : "Untitled item")
             + "**\n"
-            + discordThread.item().loc();
+            + (discordThread.item().loc() != null ? discordThread.item().loc() : "Unknown location");
     if (discussUrl != null) {
       messageContent += " | [Discuss](" + discussUrl + ")";
     }
@@ -678,13 +693,13 @@ public class ProgrammeModule {
   private String formatTitle(ProgrammeItem item) {
     var formatter = programmeConfig.channelNameResolver().nameIncludesDay() ? TIME_FORMATTER : DATE_TIME_FORMATTER;
     var time = item.startTime(config.timezone()).format(formatter);
-    return time + " " + item.title();
+    return time + " " + (item.title() != null ? item.title() : "Untitled item");
   }
 
   private String formatTitle(DiscordItem item) {
     var formatter = programmeConfig.channelNameResolver().nameIncludesDay() ? TIME_FORMATTER : DATE_TIME_FORMATTER;
     var time = item.startTime().format(formatter);
-    return time + " " + item.title();
+    return time + " " + (item.title() != null ? item.title() : "Untitled item");
   }
 
   private record TagChange(String tag, boolean added) {}
