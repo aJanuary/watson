@@ -232,6 +232,45 @@ public class DatabaseManager {
       }
     }
 
+    public List<String> getAllDiscordThreadIds() throws SQLException {
+      try (var connection = dataSource.getConnection();
+          var statement =
+              connection.prepareStatement(
+                  """
+          select
+            thread_id
+          from
+            discord_threads
+          where
+            thread_id is not null
+          """)) {
+        var rs = statement.executeQuery();
+        var results = new ArrayList<String>();
+        while (rs.next()) {
+          results.add(rs.getString(1));
+        }
+        return results;
+      }
+    }
+
+    public boolean discordThreadIdExists(String threadId) throws SQLException {
+      try (var connection = dataSource.getConnection();
+          var statement =
+              connection.prepareStatement(
+                  """
+          select
+            1
+          from
+            discord_threads
+          where
+            thread_id = ?
+          """)) {
+        statement.setString(1, threadId);
+        var rs = statement.executeQuery();
+        return rs.next();
+      }
+    }
+
     public List<DiscordThread> getItemsBefore(ZonedDateTime maxTime) throws SQLException {
       try (var connection = dataSource.getConnection();
           var statement =

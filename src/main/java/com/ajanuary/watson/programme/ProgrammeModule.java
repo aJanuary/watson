@@ -72,6 +72,7 @@ public class ProgrammeModule {
   private final DatabaseManager databaseManager;
   private final EventDispatcher eventDispatcher;
   private final Optional<PortalProgrammeApiClient> portalProgrammeApiClient;
+  private final ThreadArchiveGuard threadArchiveGuard;
 
   private boolean doneFirstOnNowPoll = false;
 
@@ -89,6 +90,8 @@ public class ProgrammeModule {
     this.databaseManager = databaseManager;
     this.portalProgrammeApiClient = programmeConfig.assignDiscordPostsApiUrl().map(assignDiscordPostsApiUrl -> new PortalProgrammeApiClient(assignDiscordPostsApiUrl, portalApiClient));
     this.eventDispatcher = eventDispatcher;
+    this.threadArchiveGuard =
+        new ThreadArchiveGuard(jda, config, databaseManager, programmeConfig, eventDispatcher);
     Executors.newSingleThreadScheduledExecutor()
         .scheduleWithFixedDelay(this::pollProgramme, 0, 1, TimeUnit.MINUTES);
 
