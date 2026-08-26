@@ -6,6 +6,8 @@ import com.ajanuary.watson.membership.MembershipChecker.DiscordUser;
 import com.ajanuary.watson.notification.EventDispatcher;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
@@ -20,6 +22,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class MembershipModule implements EventListener {
+
+  private static final int SYNC_INTERVAL_MINUTES = 60;
 
   private final Logger logger = LoggerFactory.getLogger(MembershipModule.class);
 
@@ -67,6 +71,10 @@ public class MembershipModule implements EventListener {
 
     jda.addEventListener(this);
     checkAllMembers();
+
+    Executors.newSingleThreadScheduledExecutor()
+        .scheduleWithFixedDelay(
+            this::checkAllMembers, SYNC_INTERVAL_MINUTES, SYNC_INTERVAL_MINUTES, TimeUnit.MINUTES);
   }
 
   @Override
