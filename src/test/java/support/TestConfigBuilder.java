@@ -225,6 +225,7 @@ public class TestConfigBuilder {
     private URI programmeApiRoot = URI.create("https://example.com/some-api-root");
     private URI assignDiscordPostsApiUrl = URI.create("https://example.com/some-api-root");
     private String majorAnnouncementChannel = "some-major-announcement-channel";
+    private Optional<String> announcementRole = Optional.of("some-announcement-role");
     private Optional<NowOnConfig> nowOnConfig = Optional.empty();
     private ChannelNameResolver channelNameResolver = new DayChannelNameResolver(
         Map.of("Friday", "friday"),
@@ -238,6 +239,7 @@ public class TestConfigBuilder {
           programmeApiRoot,
           Optional.of(assignDiscordPostsApiUrl),
           majorAnnouncementChannel,
+          announcementRole,
           nowOnConfig,
           channelNameResolver,
           links,
@@ -258,6 +260,16 @@ public class TestConfigBuilder {
     public TestProgrammeConfigBuilder withMajorAnnouncementChannel(
         String majorAnnouncementChannel) {
       this.majorAnnouncementChannel = majorAnnouncementChannel;
+      return this;
+    }
+
+    public TestProgrammeConfigBuilder withAnnouncementRole(String announcementRole) {
+      this.announcementRole = Optional.of(announcementRole);
+      return this;
+    }
+
+    public TestProgrammeConfigBuilder withoutAnnouncementRole() {
+      this.announcementRole = Optional.empty();
       return this;
     }
 

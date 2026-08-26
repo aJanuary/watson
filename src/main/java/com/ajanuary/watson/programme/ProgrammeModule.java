@@ -35,6 +35,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -130,6 +131,19 @@ public class ProgrammeModule {
     return itemTag.toLowerCase().matches("(^|.*:\\s*)?" + Pattern.quote(discordTag.toLowerCase()) + "$");
   }
 
+  private void ensureAnnouncementPing(
+      StandardGuildMessageChannel announcementChannel, AtomicBoolean pingedThisPoll) {
+    if (programmeConfig.announcementRole().isEmpty()) {
+      return;
+    }
+    if (pingedThisPoll.compareAndSet(false, true)) {
+      var roleMention = jdaUtils.getRole(programmeConfig.announcementRole().get()).getAsMention();
+      announcementChannel
+          .sendMessage(roleMention + " the following changes have been made to the schedule")
+          .complete();
+    }
+  }
+
   @NotNull
   private static String describeItem(String title) {
     return title != null ? "'" + title + "'" : "An item";
@@ -188,6 +202,7 @@ public class ProgrammeModule {
       var announcementChannel =
           jdaUtils.getMessageChannel(programmeConfig.majorAnnouncementsChannel());
       assert announcementChannel != null;
+      var pingedThisPoll = new AtomicBoolean(false);
 
       var newProgrammeItems = getNewProgrammeItems();
 
@@ -286,6 +301,7 @@ public class ProgrammeModule {
               announcementEmbedBuilder.addField(
                   "Discussion thread", "<#" + discordThreadId + ">", false);
             }
+            ensureAnnouncementPing(announcementChannel, pingedThisPoll);
             announcementChannel
                 .sendMessage(MessageCreateData.fromEmbeds(announcementEmbedBuilder.build()))
                 .complete();
@@ -390,6 +406,7 @@ public class ProgrammeModule {
                         announcementEmbedBuilder.addField(
                             "Discussion thread", "<#" + discordThreadId + ">", false));
 
+            ensureAnnouncementPing(announcementChannel, pingedThisPoll);
             announcementChannel
                 .sendMessage(MessageCreateData.fromEmbeds(announcementEmbedBuilder.build()))
                 .complete();
@@ -458,6 +475,7 @@ public class ProgrammeModule {
                         announcementEmbedBuilder.addField(
                             "Discussion thread", "<#" + discordThreadId + ">", false);
                       });
+              ensureAnnouncementPing(announcementChannel, pingedThisPoll);
               announcementChannel
                   .sendMessage(MessageCreateData.fromEmbeds(announcementEmbedBuilder.build()))
                   .complete();

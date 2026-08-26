@@ -13,6 +13,7 @@ public record ProgrammeConfig(
     URI programmeUrl,
     Optional<URI> assignDiscordPostsApiUrl,
     String majorAnnouncementsChannel,
+    Optional<String> announcementRole,
     Optional<NowOnConfig> nowOn,
     ChannelNameResolver channelNameResolver,
     List<Link> links,
@@ -22,6 +23,7 @@ public record ProgrammeConfig(
   public void validateDiscordConfig(JDAUtils jdaUtils) {
     var majorAnnouncementsChannel = jdaUtils.getMessageChannel(majorAnnouncementsChannel());
     jdaUtils.checkPermissions(majorAnnouncementsChannel, Permission.MESSAGE_SEND, Permission.MESSAGE_EMBED_LINKS);
+    announcementRole().ifPresent(jdaUtils::getRole);
 
     nowOn().ifPresent(nowOn -> {
       var nowOnChannel = jdaUtils.getMessageChannel(nowOn.channel());
