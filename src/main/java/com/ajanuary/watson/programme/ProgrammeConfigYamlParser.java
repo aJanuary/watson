@@ -32,6 +32,14 @@ public class ProgrammeConfigYamlParser {
             .string()
             .defaultingTo("programme-announcements")
             .value();
+    var announcementRole =
+        configParser.get("announcementRole").string().defaultingTo("").<Optional<String>>map(v -> {
+          if (v.isEmpty()) {
+            return Optional.empty();
+          } else {
+            return Optional.of(v);
+          }
+        });
 
     var nowOnConfig =
         configParser
@@ -106,6 +114,7 @@ public class ProgrammeConfigYamlParser {
         programmeUrl,
         assignDiscordPostsApiUrl,
         majorAnnouncementsChannel,
+        announcementRole,
         nowOnConfig,
         channelNameResolver,
         links,
