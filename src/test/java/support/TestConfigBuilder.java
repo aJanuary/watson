@@ -225,7 +225,7 @@ public class TestConfigBuilder {
     private URI programmeApiRoot = URI.create("https://example.com/some-api-root");
     private URI assignDiscordPostsApiUrl = URI.create("https://example.com/some-api-root");
     private String majorAnnouncementChannel = "some-major-announcement-channel";
-    private Optional<String> announcementRole = Optional.of("some-announcement-role");
+    private Optional<String> announcementRole = Optional.empty();
     private Optional<NowOnConfig> nowOnConfig = Optional.empty();
     private ChannelNameResolver channelNameResolver = new DayChannelNameResolver(
         Map.of("Friday", "friday"),
