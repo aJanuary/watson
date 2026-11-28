@@ -229,7 +229,7 @@ programme:
   hasPerformedFirstLoad: <true/false>
   
   # Url of the programme JSON.
-  # Should be a ConClár compatible JSON. (https://github.com/lostcarpark/conclar)
+  # Should be a ConClár schemaVersion 2 JSON. (https://github.com/lostcarpark/conclar/blob/main/docs/conclar_file_specs.md)
   # Required.
   # e.g. https://example.com/programme.json
   programmeUrl: <url>
