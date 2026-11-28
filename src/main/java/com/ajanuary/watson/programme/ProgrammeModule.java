@@ -7,13 +7,6 @@ import com.ajanuary.watson.notification.EventDispatcher;
 import com.ajanuary.watson.portalapi.PortalApiClient;
 import com.ajanuary.watson.programme.ProgrammeConfig.Location;
 import com.ajanuary.watson.utils.JDAUtils;
-import com.fasterxml.jackson.core.JacksonException;
-import com.fasterxml.jackson.core.StreamReadFeature;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.github.furstenheim.CopyDown;
 
 import java.awt.*;
@@ -59,12 +52,7 @@ public class ProgrammeModule {
   private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
   private static final DateTimeFormatter DATE_TIME_FORMATTER =
       DateTimeFormatter.ofPattern("EEE HH:mm");
-  private final ObjectMapper objectMapper =
-      JsonMapper.builder()
-          .addModule(new JavaTimeModule())
-          .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
-          .enable(StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION)
-          .build();
+  private final ConclarParser conclarParser = new ConclarParser();
 
   private final JDA jda;
   private final JDAUtils jdaUtils;
@@ -529,15 +517,7 @@ public class ProgrammeModule {
     if (response.statusCode() != 200) {
       throw new IOException("Error polling programme: " + response.body());
     }
-    List<ProgrammeItem> items;
-    try {
-      items = objectMapper.readValue(response.body(), new TypeReference<ProgrammeDocument>() {}).program();
-    } catch (JacksonException e) {
-      // If we can't parse the new format, try the old format
-      items = objectMapper.readValue(response.body(), new TypeReference<List<ProgrammeItem>>() {
-      });
-    }
-    return items.stream()
+    return conclarParser.parse(response.body()).stream()
         .sorted(Comparator.comparing((ProgrammeItem i) -> i.startTime(config.timezone())).reversed())
         .toList();
   }
